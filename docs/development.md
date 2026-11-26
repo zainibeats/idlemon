@@ -27,7 +27,7 @@ python src/main.py
 python -m pytest
 ```
 
-GitHub Actions (`.github/workflows/tests.yml`) runs the same suite headless on every push and pull request to `main`.
+GitHub Actions (`.github/workflows/tests.yml`) runs the same suite headless on Linux and Windows on every push and pull request to `main`.
 
 ## Project Layout
 

@@ -11,12 +11,17 @@ permissions:
 
 jobs:
   pytest:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        # Documented minimum and current Python.
+        # Linux: documented minimum and current Python.
+        os: [ubuntu-latest]
         python-version: ["3.10", "3.13"]
+        # Windows: the release platform, current Python only.
+        include:
+          - os: windows-latest
+            python-version: "3.13"
     env:
       QT_QPA_PLATFORM: offscreen
     steps:
@@ -29,6 +34,7 @@ jobs:
           cache-dependency-path: requirements*.txt
 
       - name: Install Qt system libraries
+        if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
 
       - name: Install dependencies
