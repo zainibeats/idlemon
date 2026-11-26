@@ -26,7 +26,6 @@ class DataManager:
         """Return an empty save data structure."""
         return {
             "version": 1,
-            "total_shiny_found": 0,
             "shinies": {},
         }
 
@@ -37,10 +36,8 @@ class DataManager:
             raise ValueError("save data must be a JSON object")
 
         save_data.setdefault("version", 1)
-        if not isinstance(save_data.get("total_shiny_found"), int):
-            raise ValueError("total_shiny_found must be an integer")
-        if save_data["total_shiny_found"] < 0:
-            raise ValueError("total_shiny_found cannot be negative")
+        # Older saves stored a separate total; it is now derived from counts.
+        save_data.pop("total_shiny_found", None)
         if not isinstance(save_data.get("shinies"), dict):
             raise ValueError("shinies must be an object")
         for name, shiny in save_data["shinies"].items():
@@ -104,15 +101,18 @@ class DataManager:
             return
         write_json_atomic(self.save_data_file, save_data, sort_keys=True)
 
+    @staticmethod
+    def _total_shinies(save_data):
+        """Return the total shiny count as the sum of per-Pokemon counts."""
+        return sum(shiny["count"] for shiny in save_data["shinies"].values())
+
     def load_shiny_count(self):
         """Load total shiny count from save data."""
-        return self._load_save_data()["total_shiny_found"]
+        return self._total_shinies(self._load_save_data())
 
     def record_shiny(self, pokemon_name, rarity):
         """Record a shiny encounter in one save and return the new total."""
         save_data = self._load_save_data()
-        save_data["total_shiny_found"] += 1
-
         shinies = save_data["shinies"]
         if pokemon_name in shinies:
             shinies[pokemon_name]["count"] += 1
@@ -121,7 +121,7 @@ class DataManager:
             shinies[pokemon_name] = {"rarity": rarity, "count": 1}
 
         self._write_save_data(save_data)
-        return save_data["total_shiny_found"]
+        return self._total_shinies(save_data)
 
     def get_all_shinies(self):
         """Get all recorded shiny encounters."""

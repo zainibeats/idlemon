@@ -32,7 +32,6 @@ def test_record_shiny_updates_count_and_collection_in_one_save(tmp_path):
     assert manager.load_shiny_count() == 1
     assert json.loads((tmp_path / "save_data.json").read_text(encoding="utf-8")) == {
         "version": 1,
-        "total_shiny_found": 1,
         "shinies": {"Bulbasaur": {"rarity": "Very Common", "count": 1}},
     }
 
@@ -52,6 +51,23 @@ def test_shiny_collection_aggregates_and_round_trips(tmp_path):
         "Bulbasaur": {"rarity": "Very Common", "count": 2},
         "Charmander": {"rarity": "Common", "count": 1},
     }
+
+
+def test_shiny_total_is_derived_and_legacy_total_dropped(tmp_path):
+    save_file = tmp_path / "save_data.json"
+    save_file.write_text(
+        json.dumps({
+            "version": 1,
+            "total_shiny_found": 99,
+            "shinies": {"Bulbasaur": {"rarity": "Very Common", "count": 2}},
+        }),
+        encoding="utf-8",
+    )
+    manager = DataManager(_config(tmp_path, {}), StubLogger())
+
+    assert manager.load_shiny_count() == 2
+    assert manager.record_shiny("Charmander", "Common") == 3
+    assert "total_shiny_found" not in json.loads(save_file.read_text(encoding="utf-8"))
 
 
 def test_load_pokemon_data_skips_invalid_lines_and_caches(tmp_path):
@@ -82,7 +98,7 @@ def test_corrupt_save_file_is_backed_up_before_reset(tmp_path):
     backups = list(tmp_path.glob("save_data.json.*.bak"))
     assert len(backups) == 1
     assert backups[0].read_text(encoding="utf-8") == "{not json"
-    assert json.loads(save_file.read_text(encoding="utf-8"))["total_shiny_found"] == 0
+    assert json.loads(save_file.read_text(encoding="utf-8")) == {"version": 1, "shinies": {}}
     assert logger.errors and logger.warnings
 
 
