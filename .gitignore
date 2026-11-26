@@ -24,6 +24,7 @@ htmlcov/
 coverage.xml
 
 # Runtime data written by the app
+config/config.json
 config/save_data.json
 config/*.bak
 config/*.tmp

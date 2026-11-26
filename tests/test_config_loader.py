@@ -179,3 +179,16 @@ def test_load_config_falls_back_to_defaults_for_invalid_user_settings(
     assert any(key in message for message in warnings)
     if key != "mute_audio":
         assert config["mute_audio"] is True
+
+
+def test_load_config_without_config_dir_uses_defaults(tmp_path, monkeypatch):
+    """A fresh clone or build ships no config/ folder; startup creates it."""
+    monkeypatch.setattr(paths, "PROJECT_ROOT", tmp_path)
+    _write_required_data_files(tmp_path)
+
+    config = config_loader.load_config()
+
+    for key, value in config_loader.DEFAULT_USER_SETTINGS.items():
+        assert config[key] == value
+    assert (tmp_path / "config" / "logs").is_dir()
+    assert not (tmp_path / "config" / "config.json").exists()

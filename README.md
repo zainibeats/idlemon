@@ -39,6 +39,8 @@ Use [docs/development.md](docs/development.md) for local development and project
 
 IdleMon stores settings in `config/config.json` beside the executable or project root. This keeps the Windows build portable: the extracted `IdleMon/` folder contains both the app and its writable user data.
 
+The file is not shipped or tracked in git. Defaults are used until you save from the Settings dialog, which creates it.
+
 Supported user-facing settings:
 
 - `borderless_mode`

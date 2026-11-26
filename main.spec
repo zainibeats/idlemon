@@ -1,18 +1,15 @@
 # -*- mode: python ; coding: utf-8 -*-
 from pathlib import Path
 
-from PyInstaller.utils.hooks import collect_all
-
 
 SPEC_PATH = Path(SPEC).resolve()
 PROJECT_ROOT = SPEC_PATH.parent
+ICON_PATH = PROJECT_ROOT / "assets/images/icon.ico"
 
-# Collect all PySide6 data, binaries, and hidden imports.
-pyside6_datas, pyside6_binaries, pyside6_hiddenimports = collect_all("PySide6")
-
+# PySide6 modules are found by PyInstaller's built-in hooks from the imports
+# in src/. The writable config/ folder is created by the app on first run.
 added_files = [
     ("assets", "assets"),
-    ("config", "config"),
     ("README.md", "."),
     ("LICENSE", "."),
 ]
@@ -20,14 +17,9 @@ added_files = [
 a = Analysis(
     ["src/main.py"],
     pathex=[str(PROJECT_ROOT), str(PROJECT_ROOT / "src")],
-    binaries=pyside6_binaries,
-    datas=added_files + pyside6_datas,
-    hiddenimports=pyside6_hiddenimports + [
-        "PySide6.QtCore",
-        "PySide6.QtGui",
-        "PySide6.QtWidgets",
-        "PySide6.QtMultimedia",
-    ],
+    binaries=[],
+    datas=added_files,
+    hiddenimports=[],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
@@ -46,15 +38,16 @@ exe = EXE(
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
-    upx=True,
-    upx_exclude=[],
-    runtime_tmpdir=None,
+    upx=False,  # UPX can corrupt Qt DLLs.
     console=False,
     disable_windowed_traceback=False,
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=str(PROJECT_ROOT / "assets/images/icon.ico") if (PROJECT_ROOT / "assets/images/icon.ico").exists() else None,
+    # Keep assets/ beside IdleMon.exe, where paths.get_base_path() looks,
+    # instead of PyInstaller 6's default _internal/ folder.
+    contents_directory=".",
+    icon=str(ICON_PATH) if ICON_PATH.exists() else None,
 )
 
 coll = COLLECT(
@@ -63,7 +56,6 @@ coll = COLLECT(
     a.zipfiles,
     a.datas,
     strip=False,
-    upx=True,
-    upx_exclude=[],
+    upx=False,
     name="IdleMon",
 )
