@@ -12,6 +12,7 @@ added_files = [
     ("assets", "assets"),
     ("README.md", "."),
     ("LICENSE", "."),
+    ("VERSION", "."),
 ]
 
 a = Analysis(

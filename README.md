@@ -6,7 +6,7 @@ IdleMon is a small PySide6 desktop app that simulates Pokemon encounters and shi
 
 ## Release Status
 
-- Current development version: `0.3.0`
+- Current development version: see [`VERSION`](VERSION)
 - Windows release format: portable one-folder zip
 - Linux release format: source-run only for now
 
