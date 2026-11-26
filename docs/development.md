@@ -21,6 +21,14 @@ Run from the repository root:
 python src/main.py
 ```
 
+## Tests
+
+```bash
+python -m pytest
+```
+
+GitHub Actions (`.github/workflows/tests.yml`) runs the same suite headless on every push and pull request to `main`.
+
 ## Project Layout
 
 - `src/main.py`: application entrypoint and top-level wiring
