@@ -52,6 +52,18 @@ def _log_error(logger, message):
         logger.log_error(message)
 
 
+def _log_warning(logger, message):
+    if logger is not None:
+        logger.log_warning(message)
+
+
+def _is_valid_user_setting(key, value):
+    """Return True when a persisted user setting has a usable value."""
+    if key == "background_image":
+        return isinstance(value, str) and bool(value.strip())
+    return isinstance(value, bool)
+
+
 def _load_user_config(logger=None):
     """Load persisted user-facing settings from the portable config file."""
     config_file = paths.get_config_file()
@@ -63,7 +75,7 @@ def _load_user_config(logger=None):
 
     try:
         loaded_config = json.loads(config_file.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, ValueError) as e:
+    except (OSError, ValueError) as e:
         _log_error(logger, f"Error loading config file: {e}. Using default settings.")
         return {}
 
@@ -71,11 +83,15 @@ def _load_user_config(logger=None):
         _log_error(logger, "Error loading config file: root value must be an object. Using default settings.")
         return {}
 
-    return {
-        key: value
-        for key, value in loaded_config.items()
-        if key in USER_CONFIG_KEYS
-    }
+    user_config = {}
+    for key, value in loaded_config.items():
+        if key not in USER_CONFIG_KEYS:
+            continue
+        if not _is_valid_user_setting(key, value):
+            _log_warning(logger, f"Invalid value for {key!r} in config file: {value!r}. Using default.")
+            continue
+        user_config[key] = value
+    return user_config
 
 
 def _require_path_string(config, key):

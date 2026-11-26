@@ -1,5 +1,4 @@
 """Settings dialog for IdleMon configuration"""
-import json
 from pathlib import Path
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
@@ -7,6 +6,8 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Signal
 import paths
+from config_loader import DEFAULT_USER_SETTINGS
+from json_store import write_json_atomic
 from ui_colors import UIColors
 from ui_styles import button_style, group_box_style
 
@@ -176,7 +177,10 @@ class SettingsDialog(QDialog):
         updated_settings = {
             'borderless_mode': self.inputs['borderless_mode'].isChecked(),
             'mute_audio': self.inputs['mute_audio'].isChecked(),
-            'background_image': self.inputs['background_image'].text()
+            'background_image': (
+                self.inputs['background_image'].text().strip()
+                or DEFAULT_USER_SETTINGS['background_image']
+            ),
         }
         new_config = {**self.current_config, **updated_settings}
 
@@ -187,11 +191,7 @@ class SettingsDialog(QDialog):
 
         # Save only user-facing settings to the portable config file.
         try:
-            self.config_file_path.parent.mkdir(parents=True, exist_ok=True)
-            self.config_file_path.write_text(
-                json.dumps(updated_settings, indent=4) + "\n",
-                encoding="utf-8",
-            )
+            write_json_atomic(self.config_file_path, updated_settings, indent=4)
 
             # Show restart message if needed
             if changed_restart_settings:

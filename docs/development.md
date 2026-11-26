@@ -31,6 +31,7 @@ python src/main.py
 - `src/settings_dialog.py`: settings dialog and config persistence
 - `src/collection_window.py`: shiny collection UI
 - `src/data_manager.py`: shiny count persistence and Pokemon data loading
+- `src/json_store.py`: atomic JSON file writes shared by settings and save data
 - `src/logger.py`: error logging and shiny encounter history
 - `main.spec`: Windows portable one-folder PyInstaller build
 - `assets/`: bundled images, sounds, gifs, and Pokemon data

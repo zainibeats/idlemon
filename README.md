@@ -64,6 +64,10 @@ IdleMon stores runtime data in `config/`:
 
 Delete `config/save_data.json` to reset progress.
 
+If `save_data.json` cannot be read, IdleMon moves it to `save_data.json.<timestamp>.bak` and starts fresh, so the old file can be recovered.
+
+Invalid values in `config/config.json` are ignored (with a warning in `logs/error.log`) and the default is used instead.
+
 ## Troubleshooting
 
 - If the app does not start, confirm `assets/` exists beside `IdleMon.exe` in the Windows build.

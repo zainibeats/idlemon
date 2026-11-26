@@ -4,7 +4,7 @@ from pathlib import Path
 from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox, QSystemTrayIcon, QMenu
 from PySide6.QtCore import Qt
 import paths
-from config_loader import ConfigError, load_config
+from config_loader import USER_CONFIG_KEYS, ConfigError, load_config
 from data_manager import DataManager
 from audio_manager import AudioManager
 from ui_manager import UIManager
@@ -150,10 +150,15 @@ class IdleMonWindow(QMainWindow):
         self.collection_window.activateWindow()
 
     def on_settings_changed(self, new_config):
-        """Handle settings changes that don't require restart"""
-        if 'mute_audio' in new_config and new_config['mute_audio'] != self.config.get('mute_audio'):
+        """Apply live settings and record every saved user setting.
+
+        Keeping all user-facing keys in sync means a later save from a reopened
+        dialog writes back the latest values instead of the startup ones.
+        """
+        if new_config['mute_audio'] != self.config['mute_audio']:
             self.audio.set_mute(new_config['mute_audio'])
-            self.config['mute_audio'] = new_config['mute_audio']
+        for key in USER_CONFIG_KEYS:
+            self.config[key] = new_config[key]
 
     def mousePressEvent(self, event):
         if not self.borderless_mode or event.button() != Qt.LeftButton:
@@ -194,7 +199,8 @@ def main():
 
     try:
         config = load_config(logger)
-    except ConfigError as e:
+    except (ConfigError, ValueError) as e:
+        logger.log_error(f"Startup configuration error: {e}")
         QMessageBox.critical(None, "IdleMon Startup Error", str(e))
         sys.exit(1)
 

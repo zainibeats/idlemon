@@ -138,3 +138,44 @@ def test_load_config_rejects_invalid_runtime_defaults(
 
     with pytest.raises(ValueError, match=message):
         config_loader.load_config()
+
+
+@pytest.mark.parametrize(
+    "user_settings",
+    [
+        {"background_image": ""},
+        {"background_image": "   "},
+        {"background_image": 3},
+        {"mute_audio": "yes"},
+        {"borderless_mode": 1},
+    ],
+)
+def test_load_config_falls_back_to_defaults_for_invalid_user_settings(
+    tmp_path,
+    monkeypatch,
+    user_settings,
+):
+    monkeypatch.setattr(paths, "PROJECT_ROOT", tmp_path)
+    _write_required_data_files(tmp_path)
+    config_dir = tmp_path / "config"
+    config_dir.mkdir()
+    (config_dir / "config.json").write_text(
+        json.dumps({"mute_audio": True, **user_settings}),
+        encoding="utf-8",
+    )
+    warnings = []
+
+    class Logger:
+        def log_error(self, message):
+            pass
+
+        def log_warning(self, message):
+            warnings.append(message)
+
+    config = config_loader.load_config(Logger())
+
+    key = next(iter(user_settings))
+    assert config[key] == config_loader.DEFAULT_USER_SETTINGS[key]
+    assert any(key in message for message in warnings)
+    if key != "mute_audio":
+        assert config["mute_audio"] is True

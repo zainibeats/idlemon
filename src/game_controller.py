@@ -36,7 +36,6 @@ class GameController:
         # Game state
         self.total_encounters = 0
         self.total_shiny_found = 0
-        self.shiny_found_flag = False
         self.elapsed_time = 0
         self.start_time = None
         self.timer_running = False
@@ -59,12 +58,6 @@ class GameController:
     def initialize_shiny_count(self):
         """Load shiny count from saved data"""
         self.total_shiny_found = self.data_manager.load_shiny_count()
-        return self.total_shiny_found
-
-    def update_shiny_count(self):
-        """Increment and save shiny count"""
-        self.total_shiny_found += 1
-        self.data_manager.save_shiny_count(self.total_shiny_found)
         return self.total_shiny_found
 
     def check_shiny(self):
@@ -107,7 +100,6 @@ class GameController:
     def reset_encounters(self):
         """Reset encounter counter"""
         self.total_encounters = 0
-        self.shiny_found_flag = False
 
     def start_encounter_loop(self):
         """Start the Pokemon encounter timer."""
@@ -134,10 +126,6 @@ class GameController:
 
     def _run_encounter(self):
         """Run a single Pokemon encounter."""
-        if self.shiny_found_flag:
-            self.stop_encounter_loop()
-            return
-
         self.total_encounters += 1
         self.signals.update_counter.emit(self.total_encounters)
 
@@ -148,7 +136,6 @@ class GameController:
         self.signals.update_encounter.emit(pokemon_name, pokemon_rarity, is_shiny)
 
         if is_shiny:
-            self.shiny_found_flag = True
             self.stop()
             self.signals.shiny_found.emit(pokemon_name, pokemon_rarity)
             self.logger.log_info(
@@ -163,11 +150,9 @@ class GameController:
             pokemon_name: Name of shiny Pokemon
             rarity: Rarity tier
         """
-        # Update count
-        self.update_shiny_count()
-
-        # Log the shiny
         try:
-            self.data_manager.log_shiny(pokemon_name, rarity)
+            self.total_shiny_found = self.data_manager.record_shiny(pokemon_name, rarity)
         except Exception as e:
-            self.logger.log_error(f"Error logging shiny: {str(e)}")
+            # Keep the on-screen count moving even if the save could not be written.
+            self.total_shiny_found += 1
+            self.logger.log_error(f"Error saving shiny: {e}")
